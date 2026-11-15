@@ -1,11 +1,15 @@
 // how long the whole round trip took from browser side
 let lastClientMs = 0
+// the id of the record the server made for the request just sent
+let lastRecordId = null
 
 // wrapping fetch so each and every request the page makes gets timed here too
 async function timedFetch(url, options){
     const started = performance.now()
     const response = await fetch(url, options)
     lastClientMs = Math.round((performance.now() - started) * 100) / 100
+    // the server puts the record's id on the response
+    lastRecordId = response.headers.get("X-Record-Id")
     return response
 }
 
@@ -61,7 +65,7 @@ async function createPhoto(){
         document.getElementById("message").innerHTML = result.error
     }
 
-    getPhotos()
+    // getPhotos()
     showLastRecord()
 }
 
@@ -79,14 +83,14 @@ async function deletePhoto(id){
         document.getElementById("message").innerHTML = result.error
     }
 
-    getPhotos()
+    // getPhotos()
     showLastRecord()
 }
 
 
 
-// remembers which record is already on screen, to tell a new one apart
-let shownRecordId = null
+// // remembers which record is already on screen, to tell a new one apart
+// let shownRecordId = null
 
 //  record is saved after the response has already gone out: may not be in db yet
 // check a couple times
@@ -95,11 +99,20 @@ async function showLastRecord(){
         let response = await fetch("/api/v1/records")
         let records = await response.json()
 
-        // records come back newest first
-        if(records.length > 0 && records[0]._id != shownRecordId){
-            shownRecordId = records[0]._id
-            renderRecord(records[0])
-            return
+        // // records come back newest first
+        // if(records.length > 0 && records[0]._id != shownRecordId){
+        //     shownRecordId = records[0]._id
+        //     renderRecord(records[0])
+        //     return
+        // }
+
+        // find own record, instead of assuming the newest one is the one.
+        // the newest could be from an earlier visit if the one set isnt saved
+        for(let j = 0; j < records.length; j++){
+            if(records[j]._id == lastRecordId){
+                renderRecord(records[j])
+                return
+            }
         }
 
         // wait 50 milisec and look again

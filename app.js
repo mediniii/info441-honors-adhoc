@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import express from 'express';
 import path from 'path';
 import cookieParser from 'cookie-parser';
@@ -29,10 +30,16 @@ app.use('/api', (req, res, next) => {
         return
     }
 
+    //page needs to know which record belongs to the request it just made
+    //the record doesnt exist yet when the response goes out so its id is made here and send it back on the response itself
+
+    req.recordId = new mongoose.Types.ObjectId()
+    res.set("X-Record-Id", req.recordId.toString())
+
 
     // when the request arrived. 
     // every stage is measured from here
-    //express gives this ereq to middlewre+handler after this so its added to
+    //express gives this req to middleware+handler after this so its added to
     req.record = []
 
     //the moment the request arrives
@@ -60,6 +67,8 @@ app.use('/api', (req, res, next) => {
 
         try {
             const newRecord = new models.Record({
+                // use the id the page was already told about
+                _id: req.recordId,
                 method: req.method,
                 path: req.originalUrl,
                 status: res.statusCode,
@@ -95,5 +104,21 @@ app.use((req, res, next) => {
 });
 
 app.use('/api/v1', apiv1Router);
+
+
+// error handling middleware. 
+// registered last, after everything it catches
+//it only turns up in a record when somehting later actually threw error
+//"error handler" -> 4 arguments
+
+app.use((err, req, res, next) => {
+    // static file requests have no record, so there is nothing to add to
+    if(req.addStage){
+        req.addStage("Error handler: caught " + err.name)
+    }
+
+    console.log(err)
+    res.status(500).json({"status": "error", "error": `${err}`})
+})
 
 export default app;

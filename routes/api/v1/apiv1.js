@@ -1,12 +1,27 @@
 import express from 'express'
 var router = express.Router()
 
+//reject pic with no caption
+// own vlaidation instead of instead in the handler 
+//request stops. before handler runs
+// its own middleware instead of a check inside the handler, so the record
+// shows the request stopping before the handler ever runs
+function validatePhoto(req, res, next){
+    if(!req.body.caption){
+        req.addStage("Middleware: validate that missing field: caption")
+        res.status(400).json({"status": "error", "error": "missing field: caption"})
+        return
+    }
+    req.addStage("Middleware: validate caption ok")
+    next()
+}
+
 router.get('/', (req, res) => {
     res.send("api v1 works")
 })
 
 // view the album
-router.get('/photos', async (req, res) => {
+router.get('/photos', async (req, res, next) => {
 
     // record which route Express matched for this request
     //req.record.push to req.addStage
@@ -20,24 +35,21 @@ router.get('/photos', async (req, res) => {
 
         res.json(allPhotos)
     } catch(err) {
-        console.log("Error connecting to db", err)
-        res.status(500).json({"status": "error", "error": `${err}`})
+        // hand to  error handler in app.js instead of answering here
+        next(err)
+        // console.log("Error connecting to db", err)
+        // res.status(500).json({"status": "error", "error": `${err}`})
     }
 })
 
 // add a photo
-router.post('/photos', async (req, res) => {
+router.post('/photos', validatePhoto, async (req, res, next) => {
 
     req.addStage("Route matched: POST /photos")
 
     try {
         let url = req.body.url
         let caption = req.body.caption
-
-        if(!caption){
-            res.status(400).json({"status": "error", "error": "missing field: caption"})
-            return
-        }
 
         const newPhoto = new req.models.Photo({
             url: url,
@@ -51,13 +63,13 @@ router.post('/photos', async (req, res) => {
 
         res.status(201).json({"status": "success", "photo": newPhoto})
     } catch(err) {
-        console.log("Error connecting to db", err)
-        res.status(500).json({"status": "error", "error": `${err}`})
+        // hand to  error handler in app.js instead of here
+        next(err)
     }
 })
 
 // delete a photo
-router.delete('/photos/:id', async (req, res) => {
+router.delete('/photos/:id', async (req, res, next) => {
 
     req.addStage("Route matched: DELETE /photos/:id")
 
@@ -74,8 +86,8 @@ router.delete('/photos/:id', async (req, res) => {
 
         res.json({"status": "success"})
     } catch(err) {
-        console.log("Error connecting to db", err)
-        res.status(500).json({"status": "error", "error": `${err}`})
+        // hand to  error handler in app.js instead of here
+        next(err)
     }
 })
 
