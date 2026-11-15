@@ -7,8 +7,17 @@ router.get('/', (req, res) => {
 
 // view the album
 router.get('/photos', async (req, res) => {
+
+    // record which route Express matched for this request
+    //req.record.push to req.addStage
+    req.addStage("Route matched: GET /photos")
+
     try {
         let allPhotos = await req.models.Photo.find()
+
+        // record what did the db do?
+        req.addStage("Database: Photo.find returned " + allPhotos.length + " docs")
+
         res.json(allPhotos)
     } catch(err) {
         console.log("Error connecting to db", err)
@@ -18,6 +27,9 @@ router.get('/photos', async (req, res) => {
 
 // add a photo
 router.post('/photos', async (req, res) => {
+
+    req.addStage("Route matched: POST /photos")
+
     try {
         let url = req.body.url
         let caption = req.body.caption
@@ -32,8 +44,10 @@ router.post('/photos', async (req, res) => {
             caption: caption,
             created_date: new Date()
         })
-
+        
         await newPhoto.save()
+
+        req.addStage("Database: Photo.save wrote 1 doc")
 
         res.status(201).json({"status": "success", "photo": newPhoto})
     } catch(err) {
@@ -44,8 +58,14 @@ router.post('/photos', async (req, res) => {
 
 // delete a photo
 router.delete('/photos/:id', async (req, res) => {
+
+    req.addStage("Route matched: DELETE /photos/:id")
+
     try {
         let result = await req.models.Photo.deleteOne({_id: req.params.id})
+
+        
+        req.addStage("Database: Photo.deleteOne matched " + result.deletedCount)
 
         if(result.deletedCount == 0){
             res.status(404).json({"status": "error", "error": "no photo with that id"})
@@ -60,3 +80,5 @@ router.delete('/photos/:id', async (req, res) => {
 })
 
 export default router
+
+
