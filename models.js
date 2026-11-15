@@ -14,7 +14,19 @@ const photoSchema = new mongoose.Schema({
     caption: String,
     created_date: Date
 })
+
 models.Photo = mongoose.model('Photo', photoSchema)
+
+// records of what the server did with each request
+const recordSchema = new mongoose.Schema({
+    method: String,
+    path: String,
+    status: Number,
+    server_ms: Number,
+    stages: [String],
+    created_date: Date
+})
+models.Record = mongoose.model('Record', recordSchema)
 
 console.log('mongoose models created')
 

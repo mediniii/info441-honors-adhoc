@@ -20,7 +20,17 @@ app.use(logger('dev'));
 
 // record for all /api req
 app.use('/api', (req, res, next) => {
-        // when the request arrived. 
+
+
+    // request is also reading records
+    // no need to create another record showing records were looked at
+    if(req.path.startsWith('/v1/records')){
+        next()
+        return
+    }
+
+
+    // when the request arrived. 
     // every stage is measured from here
     //express gives this ereq to middlewre+handler after this so its added to
     req.record = []
@@ -40,12 +50,32 @@ app.use('/api', (req, res, next) => {
     }
 
     req.addStage("Request received: " + req.method + " " + req.originalUrl)
+
     //response event once sent
     // record closed
-    res.on('finish', () => {
+    //asynch.
+    //finish fires once response has been sent so record is complete
+    res.on('finish', async () => {
         req.addStage("Response sent: " + res.statusCode)
-        console.log(req.record)
+
+        try {
+            const newRecord = new models.Record({
+                method: req.method,
+                path: req.originalUrl,
+                status: res.statusCode,
+                server_ms: Math.round((performance.now() - req.recordStart) * 100) / 100,
+                stages: req.record,
+                created_date: new Date()
+            })
+
+            await newRecord.save()
+        } catch(err) {
+            //response was sent so error cant be sent back
+            // moved on
+            console.log("could not save the record", err)
+        }
     })
+
     //next middleware
     next()
 })

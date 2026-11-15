@@ -79,6 +79,19 @@ router.delete('/photos/:id', async (req, res) => {
     }
 })
 
+
+// records of what the server did, newest first
+router.get('/records', async (req, res) => {
+    try {
+        let records = await req.models.Record.find().sort({created_date: -1}).limit(10)
+        res.json(records)
+    } catch(err) {
+        console.log("Error connecting to db", err)
+        res.status(500).json({"status": "error", "error": `${err}`})
+    }
+})
+
+
 export default router
 
 
