@@ -1,0 +1,20 @@
+<html><head>
+  <title>Photo Album</title>
+  <link rel="stylesheet" href="/stylesheets/style.css">
+  <script src="javascripts/index.js"></script>
+</head>
+<body>
+  <h1>Photo Album</h1>
+
+  Image URL: <input id="url_input" type="text" />
+  <br>
+  Caption: <input id="caption_input" type="text" />
+  <br>
+  <button onclick="createPhoto()">Add Photo</button>
+
+  <p id="message"></p>
+
+  <p>The album</p>
+  <button onclick="getPhotos()">Load Album</button>
+  <div id="results"></div>
+</body></html>
