@@ -35,17 +35,30 @@ Deleting with an id the database cannot read makes it throw. An "Error handler" 
 
 ## What the measurements showed
 
+I wrote `measure.js` to send the same request 30 times and give the average ± standard deviation for both clocks. `node measure.js` runs it locally, `node measure.js <url>` runs it on the deployed site.
 
-## What the measurements showed
+| Condition | Client (ms) | Server (ms) |
+| --- | --- | --- |
+| Local, 5 separate runs | 49–56 | 46–54 |
+| Local, CPU loop running | 56.12 ± 19.78 | 52.94 ± 9.34 |
+| Local, two scripts at once | 63.63 ± 10.66 / 60.63 ± 13.45 | 60.59 ± 8.79 / 57.52 ± 12.41 |
+| Local, with caching | 8.47 ± 28.83 | 4.39 ± 17.05 |
+| Deployed, run 1 | 217.00 ± 218.13 | 5.19 ± 9.74 |
+| Deployed, run 2 | 162.64 ± 84.10 | 2.88 ± 0.29 |
 
-- **Database query:** 55–80 ms locally; 9.3 ms deployed.
-- **Whole request (server side):** ~70 ms locally; 11.94 ms deployed.
-- **Gap between the two clocks:** ~12 ms locally; 107 ms deployed.
+I ran it locally five times and the server average stayed between 46 and 54 ms, so the numbers are pretty reproducible.
 
-The slow part changes. Locally the server is on my laptop and the database is in Oregon, so the distance is inside the request and the database is nearly all of it. Deployed, the server sits next to the database and the query falls to 9.3 ms, but the distance is now between the browser and the server instead, where the server can't see it.
+Running a CPU loop in another terminal didn't change anything I could measure. My guess is the loop only takes one core, and locally most of the time is the trip to Atlas anyway.
 
-A rejected request is the other comparison: 5.37 ms for a photo with no caption against 133 ms for one that succeeds, because it never reaches the database.
+Running two scripts at once made the server about 8 ms slower, in both runs.
 
+Caching took the server from around 50 ms to 4. The spread looks big because the first request missed the cache and went to the database, and the other 29 took about 1 ms each.
+
+Deployed, the server was 3 to 5 ms and barely moved, while the client was 160 to 220 ms and moved a lot. The server is right next to the database there, so the slow part, and the part that varies, is the network between my browser and the server. The server can't see any of that.
+
+## Caching
+
+I used the same setup as lecture 15, an `lru-cache` in front of `GET /photos`. The record says "Cache hit: database skipped" or "Cache miss" and then the database stage. Adding or deleting a photo clears the cache so the album doesn't go stale.
 ## Known limitations
 
 - No login, so no concept of who owns a photo.
@@ -55,3 +68,9 @@ A rejected request is the other comparison: 5.37 ms for a photo with no caption 
 - Database stages are after each `await`. A query added later wouldn't be recorded without a new line. Next step is Mongoose hooks that time every query automatically.
 
 - The deployed app and local development share one database.
+
+## Next steps
+- Mongoose hooks, so database calls get timed automatically instead of me adding a line after each one
+- Running MongoDB locally (Community Server and Compass) to compare against Atlas
+- Deploying to a different region
+- Changing the database directly, outside Express, while measuring
