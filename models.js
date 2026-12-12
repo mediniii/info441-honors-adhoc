@@ -1,4 +1,9 @@
 import mongoose from 'mongoose'
+import dns from 'dns'
+
+// some wifi networks can't look up Atlas's address.
+// this makes Node ask Google's and Cloudflare's DNS servers instead
+dns.setServers(['8.8.8.8', '1.1.1.1'])
 
 // models will have my db collection connections
 const models = {}

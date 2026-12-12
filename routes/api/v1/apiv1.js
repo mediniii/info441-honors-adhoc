@@ -22,23 +22,28 @@ router.get('/', (req, res) => {
 
 // view the album
 router.get('/photos', async (req, res, next) => {
-
-    // record which route Express matched for this request
-    //req.record.push to req.addStage
     req.addStage("Route matched: GET /photos")
 
     try {
-        let allPhotos = await req.models.Photo.find()
+        // 1. are the photos in the cache?
+        let allPhotos = req.cache.get('allPhotos')
 
-        // record what did the db do?
-        req.addStage("Database: Photo.find returned " + allPhotos.length + " docs")
+        if(!allPhotos){
+            req.addStage("Cache miss")
+
+            // 2. if not, look them up in the database
+            allPhotos = await req.models.Photo.find()
+            req.addStage("Database: Photo.find returned " + allPhotos.length + " docs")
+
+            // 3. keep a copy for next time
+            req.cache.set('allPhotos', allPhotos)
+        } else {
+            req.addStage("Cache hit: database skipped")
+        }
 
         res.json(allPhotos)
     } catch(err) {
-        // hand to  error handler in app.js instead of answering here
         next(err)
-        // console.log("Error connecting to db", err)
-        // res.status(500).json({"status": "error", "error": `${err}`})
     }
 })
 
@@ -78,6 +83,8 @@ router.delete('/photos/:id', async (req, res, next) => {
 
         
         req.addStage("Database: Photo.deleteOne matched " + result.deletedCount)
+        // the album changed, so the cached copy is out of date
+        req.cache.delete('allPhotos')
 
         if(result.deletedCount == 0){
             res.status(404).json({"status": "error", "error": "no photo with that id"})
