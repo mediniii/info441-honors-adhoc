@@ -1,4 +1,4 @@
-# Paper Trail MVP
+# Paper Trail
 
 A shared photo album with a layer underneath it that records what the server did with each request, and shows it on the page.
 
